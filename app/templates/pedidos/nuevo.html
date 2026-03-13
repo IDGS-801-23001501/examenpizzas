@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Nuevo pedido{% endblock %}
+
+{% block content %}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <section class="bg-white rounded-lg border border-slate-200 p-4">
+      <h1 class="text-xl font-semibold mb-4">Registrar pedido</h1>
+      <form method="POST" class="space-y-3">
+        {{ form.csrf_token }}
+
+        <div>
+          <label class="block text-sm font-medium mb-1">{{ form.nombre.label.text }}</label>
+          {{ form.nombre(class="w-full rounded border-slate-300") }}
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">{{ form.direccion.label.text }}</label>
+          {{ form.direccion(class="w-full rounded border-slate-300") }}
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">{{ form.telefono.label.text }}</label>
+          {{ form.telefono(class="w-full rounded border-slate-300") }}
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">{{ form.fecha_compra.label.text }}</label>
+          {{ form.fecha_compra(class="w-full rounded border-slate-300") }}
+        </div>
+
+        <hr />
+
+        <div>
+          <label class="block text-sm font-medium mb-1">{{ form.tamano.label.text }}</label>
+          {{ form.tamano(class="w-full rounded border-slate-300") }}
+        </div>
+
+        <div>
+          <p class="text-sm font-medium mb-1">{{ form.ingredientes.label.text }}</p>
+          <div class="flex gap-4">
+            {% for option in form.ingredientes %}
+              <label class="inline-flex items-center gap-2">
+                {{ option() }}
+                <span>{{ option.label.text }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">{{ form.numero_pizzas.label.text }}</label>
+          {{ form.numero_pizzas(class="w-full rounded border-slate-300") }}
+        </div>
+
+        <div class="flex gap-2">
+          <button
+            type="submit"
+            name="action"
+            value="add"
+            class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700"
+          >
+            Agregar
+          </button>
+          <button
+            type="submit"
+            name="action"
+            value="finish"
+            class="px-4 py-2 rounded bg-emerald-600 text-white hover:bg-emerald-700"
+          >
+            Terminar
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="bg-white rounded-lg border border-slate-200 p-4">
+      <h2 class="text-xl font-semibold mb-4">Detalle temporal</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b">
+              <th class="text-left py-2">Tamano</th>
+              <th class="text-left py-2">Ingredientes</th>
+              <th class="text-left py-2">Cantidad</th>
+              <th class="text-left py-2">Subtotal</th>
+              <th class="text-left py-2">Accion</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in detalle %}
+              <tr class="border-b">
+                <td class="py-2">{{ item.tamano_label }}</td>
+                <td class="py-2">{{ item.ingredientes_label }}</td>
+                <td class="py-2">{{ item.numero_pizzas }}</td>
+                <td class="py-2">${{ "%.2f"|format(item.subtotal) }}</td>
+                <td class="py-2">
+                  <form method="POST" action="{{ url_for('pedidos.quitar_item', index=loop.index0) }}">
+                    {{ empty_form.csrf_token }}
+                    <button class="px-3 py-1 rounded bg-rose-600 text-white hover:bg-rose-700">Quitar</button>
+                  </form>
+                </td>
+              </tr>
+            {% else %}
+              <tr>
+                <td class="py-3 text-slate-500" colspan="5">Sin pizzas agregadas.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 font-semibold">Total actual: ${{ "%.2f"|format(total_actual) }}</p>
+    </section>
+  </div>
+{% endblock %}

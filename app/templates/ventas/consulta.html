@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Consulta de ventas{% endblock %}
+
+{% block content %}
+  <section class="bg-white rounded-lg border border-slate-200 p-4 mb-4">
+    <h1 class="text-xl font-semibold mb-3">Consulta de ventas</h1>
+    <form method="POST" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {{ form.csrf_token }}
+
+      <div>
+        <label class="block text-sm font-medium mb-1">{{ form.tipo.label.text }}</label>
+        {{ form.tipo(class="w-full rounded border-slate-300") }}
+      </div>
+
+      <div>
+        <label class="block text-sm font-medium mb-1">{{ form.valor.label.text }}</label>
+        {{ form.valor(class="w-full rounded border-slate-300", placeholder="Ejemplo: lunes o enero") }}
+      </div>
+
+      <div class="flex items-end">
+        <button class="px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700">Buscar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="bg-white rounded-lg border border-slate-200 p-4">
+    <h2 class="text-lg font-semibold mb-3">Resultados</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b">
+            <th class="text-left py-2">ID Pedido</th>
+            <th class="text-left py-2">Cliente</th>
+            <th class="text-left py-2">Fecha</th>
+            <th class="text-left py-2">Total</th>
+            <th class="text-left py-2">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for pedido in resultados %}
+            <tr class="border-b">
+              <td class="py-2">{{ pedido.id }}</td>
+              <td class="py-2">{{ pedido.cliente.nombre }}</td>
+              <td class="py-2">{{ pedido.fecha.strftime("%Y-%m-%d") if pedido.fecha else "-" }}</td>
+              <td class="py-2">${{ "%.2f"|format(pedido.total) }}</td>
+              <td class="py-2">
+                <a class="text-blue-700 hover:underline" href="{{ url_for('ventas.detalle', pedido_id=pedido.id) }}">
+                  Ver detalle
+                </a>
+              </td>
+            </tr>
+          {% else %}
+            <tr>
+              <td class="py-3 text-slate-500" colspan="5">No hay resultados.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-4 font-semibold">Total acumulado: ${{ "%.2f"|format(total_acumulado) }}</p>
+  </section>
+{% endblock %}
