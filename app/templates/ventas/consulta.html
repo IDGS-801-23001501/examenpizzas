@@ -19,7 +19,12 @@
       </div>
 
       <div class="flex items-end">
-        <button class="px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700">Buscar</button>
+        <div class="flex gap-2">
+          <button class="px-4 py-2 rounded bg-indigo-600 text-white hover:bg-indigo-700">Aplicar filtro</button>
+          <a href="{{ url_for('ventas.consulta') }}" class="px-4 py-2 rounded bg-slate-700 text-white hover:bg-slate-800">
+            Borrar filtro
+          </a>
+        </div>
       </div>
     </form>
   </section>

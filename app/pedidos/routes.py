@@ -5,9 +5,13 @@ from flask import flash, redirect, render_template, request, session, url_for
 from ..extensions import db
 from ..forms import EmptyForm, PedidoForm
 from ..models import Cliente, DetallePedido, Pedido
+from ..pricing import (
+    INGREDIENTE_LABELS,
+    PRECIOS_INGREDIENTES,
+    PRECIOS_TAMANO,
+    TAMANO_LABELS,
+)
 from . import bp
-
-PRECIOS = {"chica": 40.0, "mediana": 80.0, "grande": 120.0}
 
 
 @bp.route("/")
@@ -51,15 +55,25 @@ def nuevo_pedido():
                 }
 
             detalle = session.get("detalle_pedido", [])
-            subtotal = PRECIOS[form.tamano.data] * form.numero_pizzas.data
+            tamano_precio = PRECIOS_TAMANO[form.tamano.data]
+            ingredientes_precio = sum(
+                PRECIOS_INGREDIENTES[ingrediente] for ingrediente in form.ingredientes.data
+            )
+            precio_unitario = tamano_precio + ingredientes_precio
+            subtotal = precio_unitario * form.numero_pizzas.data
 
             detalle.append(
                 {
                     "tamano": form.tamano.data,
-                    "tamano_label": dict(form.tamano.choices)[form.tamano.data],
+                    "tamano_label": TAMANO_LABELS[form.tamano.data],
+                    "tamano_precio": tamano_precio,
                     "ingredientes": form.ingredientes.data,
-                    "ingredientes_label": ", ".join(form.ingredientes.data),
+                    "ingredientes_label": ", ".join(
+                        INGREDIENTE_LABELS[item] for item in form.ingredientes.data
+                    ),
+                    "ingredientes_precio": ingredientes_precio,
                     "numero_pizzas": form.numero_pizzas.data,
+                    "precio_unitario": precio_unitario,
                     "subtotal": subtotal,
                 }
             )
@@ -103,7 +117,9 @@ def nuevo_pedido():
                 pedido.detalles.append(
                     DetallePedido(
                         tamano=item["tamano"],
-                        ingredientes=", ".join(item["ingredientes"]),
+                        ingredientes=", ".join(
+                            INGREDIENTE_LABELS[ingrediente] for ingrediente in item["ingredientes"]
+                        ),
                         numero_pizzas=item["numero_pizzas"],
                         subtotal=item["subtotal"],
                     )
@@ -134,6 +150,10 @@ def nuevo_pedido():
         total_actual=total_actual,
         encabezado=encabezado,
         encabezado_bloqueado=encabezado_bloqueado,
+        precios_tamano=PRECIOS_TAMANO,
+        tamano_labels=TAMANO_LABELS,
+        precios_ingredientes=PRECIOS_INGREDIENTES,
+        ingrediente_labels=INGREDIENTE_LABELS,
     )
 
 

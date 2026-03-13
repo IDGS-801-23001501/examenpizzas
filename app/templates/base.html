@@ -1,45 +1,45 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title>{% block title %}Pizzeria{% endblock %}</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link
-      href="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.css"
-      rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.css"
+            rel="stylesheet"
     />
-  </head>
-  <body class="bg-slate-100 text-slate-900">
-    <nav class="bg-white border-b border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+</head>
+<body class="bg-slate-100 text-slate-900">
+<nav class="bg-white border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
         <a href="{{ url_for('pedidos.nuevo_pedido') }}" class="font-semibold">Pizzeria</a>
         <a href="{{ url_for('pedidos.nuevo_pedido') }}" class="text-sm hover:underline">Nuevo pedido</a>
         <a href="{{ url_for('ventas.consulta') }}" class="text-sm hover:underline">Consultar ventas</a>
-      </div>
-    </nav>
+    </div>
+</nav>
 
-    <main class="max-w-7xl mx-auto p-4">
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          <div class="space-y-3 mb-4">
-            {% for category, message in messages %}
-              <div class="p-4 rounded border
+<main class="max-w-8xl mx-auto p-4">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="space-y-3 mb-4">
+        {% for category, message in messages %}
+        <div class="p-4 rounded border
                 {% if category == 'success' %}bg-green-50 border-green-300 text-green-700{% endif %}
                 {% if category == 'warning' %}bg-yellow-50 border-yellow-300 text-yellow-700{% endif %}
                 {% if category == 'danger' %}bg-red-50 border-red-300 text-red-700{% endif %}
                 {% if category == 'info' %}bg-blue-50 border-blue-300 text-blue-700{% endif %}
               ">
-                {{ message }}
-              </div>
-            {% endfor %}
-          </div>
-        {% endif %}
-      {% endwith %}
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
 
-      {% block content %}{% endblock %}
-    </main>
+    {% block content %}{% endblock %}
+</main>
 
-    <script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
-  </body>
+<script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+</body>
 </html>

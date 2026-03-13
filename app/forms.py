@@ -3,6 +3,8 @@ from wtforms import DateField, IntegerField, SelectField, SelectMultipleField, S
 from wtforms.validators import DataRequired, Length
 from wtforms.widgets import CheckboxInput, ListWidget
 
+from .pricing import INGREDIENTE_LABELS, PRECIOS_INGREDIENTES, PRECIOS_TAMANO, TAMANO_LABELS
+
 
 class MultiCheckboxField(SelectMultipleField):
     widget = ListWidget(prefix_label=False)
@@ -19,21 +21,24 @@ class PedidoForm(FlaskForm):
 
     tamano = SelectField(
         "Tamano",
-        choices=[
-            ("chica", "Chica"),
-            ("mediana", "Mediana"),
-            ("grande", "Grande"),
-        ],
+        choices=[],
     )
     ingredientes = MultiCheckboxField(
         "Ingredientes",
-        choices=[
-            ("jamon", "Jamon"),
-            ("champinones", "Champinones"),
-            ("pina", "Pina"),
-        ],
+        choices=[],
     )
     numero_pizzas = IntegerField("Numero de pizzas")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.tamano.choices = [
+            (key, f"{TAMANO_LABELS[key]} (${PRECIOS_TAMANO[key]:.2f})")
+            for key in ("chica", "mediana", "grande")
+        ]
+        self.ingredientes.choices = [
+            (key, f"{INGREDIENTE_LABELS[key]} (${PRECIOS_INGREDIENTES[key]:.2f})")
+            for key in ("jamon", "champinones", "pina")
+        ]
 
 
 class ConsultaVentasForm(FlaskForm):
