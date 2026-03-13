@@ -1,6 +1,7 @@
 import unicodedata
 
 from flask import flash, render_template
+from sqlalchemy import extract, func
 from sqlalchemy.orm import selectinload
 
 from ..forms import ConsultaVentasForm
@@ -44,15 +45,14 @@ def normalize(text):
 @bp.route("/consulta", methods=["GET", "POST"])
 def consulta():
     form = ConsultaVentasForm()
-    pedidos = (
+    base_query = (
         Pedido.query.options(
             selectinload(Pedido.cliente),
             selectinload(Pedido.detalles),
         )
         .order_by(Pedido.fecha.desc())
-        .all()
     )
-    resultados = pedidos
+    resultados = base_query.all()
     modo_consulta = "sin_filtros"
     descripcion_consulta = "Mostrando todas las ventas (sin filtros)."
     total_acumulado = round(sum(p.total for p in resultados), 2)
@@ -65,7 +65,7 @@ def consulta():
             if dia_index is None:
                 flash("Dia invalido. Ejemplo: lunes.", "warning")
             else:
-                resultados = [p for p in pedidos if p.fecha and p.fecha.weekday() == dia_index]
+                resultados = base_query.filter(func.weekday(Pedido.fecha) == dia_index).all()
                 modo_consulta = "filtrado"
                 descripcion_consulta = f"Filtro aplicado por dia: {form.valor.data.strip()}."
         else:
@@ -73,7 +73,7 @@ def consulta():
             if mes_index is None:
                 flash("Mes invalido. Ejemplo: enero.", "warning")
             else:
-                resultados = [p for p in pedidos if p.fecha and p.fecha.month == mes_index]
+                resultados = base_query.filter(extract("month", Pedido.fecha) == mes_index).all()
                 modo_consulta = "filtrado"
                 descripcion_consulta = f"Filtro aplicado por mes: {form.valor.data.strip()}."
 
