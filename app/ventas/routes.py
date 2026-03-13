@@ -44,19 +44,21 @@ def normalize(text):
 @bp.route("/consulta", methods=["GET", "POST"])
 def consulta():
     form = ConsultaVentasForm()
-    resultados = []
-    total_acumulado = 0.0
+    pedidos = (
+        Pedido.query.options(
+            selectinload(Pedido.cliente),
+            selectinload(Pedido.detalles),
+        )
+        .order_by(Pedido.fecha.desc())
+        .all()
+    )
+    resultados = pedidos
+    modo_consulta = "sin_filtros"
+    descripcion_consulta = "Mostrando todas las ventas (sin filtros)."
+    total_acumulado = round(sum(p.total for p in resultados), 2)
 
     if form.validate_on_submit():
         valor = normalize(form.valor.data)
-        pedidos = (
-            Pedido.query.options(
-                selectinload(Pedido.cliente),
-                selectinload(Pedido.detalles),
-            )
-            .order_by(Pedido.fecha.desc())
-            .all()
-        )
 
         if form.tipo.data == "dia":
             dia_index = DIAS.get(valor)
@@ -64,18 +66,22 @@ def consulta():
                 flash("Dia invalido. Ejemplo: lunes.", "warning")
             else:
                 resultados = [p for p in pedidos if p.fecha and p.fecha.weekday() == dia_index]
+                modo_consulta = "filtrado"
+                descripcion_consulta = f"Filtro aplicado por dia: {form.valor.data.strip()}."
         else:
             mes_index = MESES.get(valor)
             if mes_index is None:
                 flash("Mes invalido. Ejemplo: enero.", "warning")
             else:
                 resultados = [p for p in pedidos if p.fecha and p.fecha.month == mes_index]
+                modo_consulta = "filtrado"
+                descripcion_consulta = f"Filtro aplicado por mes: {form.valor.data.strip()}."
 
         total_acumulado = round(sum(p.total for p in resultados), 2)
 
-        if resultados:
+        if modo_consulta == "filtrado" and resultados:
             flash(f"Se encontraron {len(resultados)} ventas.", "success")
-        else:
+        elif modo_consulta == "filtrado":
             flash("No hay ventas para la consulta solicitada.", "info")
 
     elif form.is_submitted():
@@ -86,6 +92,8 @@ def consulta():
         form=form,
         resultados=resultados,
         total_acumulado=total_acumulado,
+        modo_consulta=modo_consulta,
+        descripcion_consulta=descripcion_consulta,
     )
 
 
