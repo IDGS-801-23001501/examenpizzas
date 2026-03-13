@@ -9,25 +9,39 @@
       <form method="POST" class="space-y-3">
         {{ form.csrf_token }}
 
-        <div>
-          <label class="block text-sm font-medium mb-1">{{ form.nombre.label.text }}</label>
-          {{ form.nombre(class="w-full rounded border-slate-300") }}
-        </div>
+        {% if encabezado_bloqueado and encabezado %}
+          <div class="p-3 rounded border bg-slate-50 border-slate-300">
+            <p class="text-sm font-semibold mb-1">Datos generales bloqueados para esta venta</p>
+            <p class="text-sm">Cliente: {{ encabezado.nombre }}</p>
+            <p class="text-sm">Direccion: {{ encabezado.direccion }}</p>
+            <p class="text-sm">Telefono: {{ encabezado.telefono }}</p>
+            <p class="text-sm">Fecha: {{ encabezado.fecha_compra }}</p>
+          </div>
+          <input type="hidden" name="nombre" value="{{ encabezado.nombre }}" />
+          <input type="hidden" name="direccion" value="{{ encabezado.direccion }}" />
+          <input type="hidden" name="telefono" value="{{ encabezado.telefono }}" />
+          <input type="hidden" name="fecha_compra" value="{{ encabezado.fecha_compra }}" />
+        {% else %}
+          <div>
+            <label class="block text-sm font-medium mb-1">{{ form.nombre.label.text }}</label>
+            {{ form.nombre(class="w-full rounded border-slate-300") }}
+          </div>
 
-        <div>
-          <label class="block text-sm font-medium mb-1">{{ form.direccion.label.text }}</label>
-          {{ form.direccion(class="w-full rounded border-slate-300") }}
-        </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">{{ form.direccion.label.text }}</label>
+            {{ form.direccion(class="w-full rounded border-slate-300") }}
+          </div>
 
-        <div>
-          <label class="block text-sm font-medium mb-1">{{ form.telefono.label.text }}</label>
-          {{ form.telefono(class="w-full rounded border-slate-300") }}
-        </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">{{ form.telefono.label.text }}</label>
+            {{ form.telefono(class="w-full rounded border-slate-300") }}
+          </div>
 
-        <div>
-          <label class="block text-sm font-medium mb-1">{{ form.fecha_compra.label.text }}</label>
-          {{ form.fecha_compra(class="w-full rounded border-slate-300") }}
-        </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">{{ form.fecha_compra.label.text }}</label>
+            {{ form.fecha_compra(class="w-full rounded border-slate-300") }}
+          </div>
+        {% endif %}
 
         <hr />
 
@@ -72,6 +86,20 @@
           </button>
         </div>
       </form>
+      <div class="mt-3 flex gap-2">
+        <form method="POST" action="{{ url_for('pedidos.limpiar_captura') }}">
+          {{ empty_form.csrf_token }}
+          <button class="px-4 py-2 rounded bg-slate-700 text-white hover:bg-slate-800">
+            Borrar formulario
+          </button>
+        </form>
+        <form method="POST" action="{{ url_for('pedidos.cancelar_venta') }}">
+          {{ empty_form.csrf_token }}
+          <button class="px-4 py-2 rounded bg-rose-700 text-white hover:bg-rose-800">
+            Cancelar venta e iniciar de nuevo
+          </button>
+        </form>
+      </div>
     </section>
 
     <section class="bg-white rounded-lg border border-slate-200 p-4">

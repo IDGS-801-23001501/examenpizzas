@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from flask import flash, redirect, render_template, request, session, url_for
 
@@ -19,9 +19,13 @@ def index():
 def nuevo_pedido():
     if "detalle_pedido" not in session:
         session["detalle_pedido"] = []
+    if "pedido_encabezado" not in session:
+        session["pedido_encabezado"] = None
 
     form = PedidoForm()
     empty_form = EmptyForm()
+    detalle = session.get("detalle_pedido", [])
+    encabezado = session.get("pedido_encabezado")
 
     if request.method == "POST":
         action = request.form.get("action")
@@ -37,6 +41,14 @@ def nuevo_pedido():
             if form.numero_pizzas.data <= 0:
                 flash("La cantidad de pizzas debe ser mayor a 0.", "warning")
                 return redirect(url_for("pedidos.nuevo_pedido"))
+
+            if not encabezado:
+                session["pedido_encabezado"] = {
+                    "nombre": form.nombre.data.strip(),
+                    "direccion": form.direccion.data.strip(),
+                    "telefono": form.telefono.data.strip(),
+                    "fecha_compra": form.fecha_compra.data.isoformat(),
+                }
 
             detalle = session.get("detalle_pedido", [])
             subtotal = PRECIOS[form.tamano.data] * form.numero_pizzas.data
@@ -57,7 +69,7 @@ def nuevo_pedido():
             return redirect(url_for("pedidos.nuevo_pedido"))
 
         if action == "finish":
-            if not form.validate_on_submit():
+            if not encabezado and not form.validate_on_submit():
                 flash("Revisa los datos del cliente y la fecha.", "danger")
                 return redirect(url_for("pedidos.nuevo_pedido"))
 
@@ -67,12 +79,23 @@ def nuevo_pedido():
                 return redirect(url_for("pedidos.nuevo_pedido"))
 
             total = round(sum(item["subtotal"] for item in detalle), 2)
-            fecha_pedido = datetime.combine(form.fecha_compra.data, datetime.min.time())
+            if encabezado:
+                fecha_base = date.fromisoformat(encabezado["fecha_compra"])
+                nombre = encabezado["nombre"]
+                direccion = encabezado["direccion"]
+                telefono = encabezado["telefono"]
+            else:
+                fecha_base = form.fecha_compra.data
+                nombre = form.nombre.data.strip()
+                direccion = form.direccion.data.strip()
+                telefono = form.telefono.data.strip()
+
+            fecha_pedido = datetime.combine(fecha_base, datetime.min.time())
 
             cliente = Cliente(
-                nombre=form.nombre.data.strip(),
-                direccion=form.direccion.data.strip(),
-                telefono=form.telefono.data.strip(),
+                nombre=nombre,
+                direccion=direccion,
+                telefono=telefono,
             )
             pedido = Pedido(cliente=cliente, fecha=fecha_pedido, total=total)
 
@@ -90,11 +113,18 @@ def nuevo_pedido():
             db.session.commit()
 
             session["detalle_pedido"] = []
+            session["pedido_encabezado"] = None
             session.modified = True
             flash(f"Pedido registrado correctamente. Total a pagar: ${total:.2f}", "success")
             return redirect(url_for("pedidos.nuevo_pedido"))
 
-    detalle = session.get("detalle_pedido", [])
+    if request.method == "GET" and encabezado:
+        form.nombre.data = encabezado["nombre"]
+        form.direccion.data = encabezado["direccion"]
+        form.telefono.data = encabezado["telefono"]
+        form.fecha_compra.data = date.fromisoformat(encabezado["fecha_compra"])
+
+    encabezado_bloqueado = bool(encabezado and len(detalle) > 0)
     total_actual = round(sum(item["subtotal"] for item in detalle), 2)
     return render_template(
         "pedidos/nuevo.html",
@@ -102,6 +132,8 @@ def nuevo_pedido():
         empty_form=empty_form,
         detalle=detalle,
         total_actual=total_actual,
+        encabezado=encabezado,
+        encabezado_bloqueado=encabezado_bloqueado,
     )
 
 
@@ -121,4 +153,29 @@ def quitar_item(index):
     else:
         flash("No se encontro el elemento a eliminar.", "warning")
 
+    return redirect(url_for("pedidos.nuevo_pedido"))
+
+
+@bp.route("/limpiar-captura", methods=["POST"])
+def limpiar_captura():
+    form = EmptyForm()
+    if not form.validate_on_submit():
+        flash("Solicitud invalida.", "danger")
+        return redirect(url_for("pedidos.nuevo_pedido"))
+
+    flash("Formulario de pizza limpiado.", "info")
+    return redirect(url_for("pedidos.nuevo_pedido"))
+
+
+@bp.route("/cancelar", methods=["POST"])
+def cancelar_venta():
+    form = EmptyForm()
+    if not form.validate_on_submit():
+        flash("Solicitud invalida.", "danger")
+        return redirect(url_for("pedidos.nuevo_pedido"))
+
+    session["detalle_pedido"] = []
+    session["pedido_encabezado"] = None
+    session.modified = True
+    flash("Venta cancelada. Puedes iniciar un pedido nuevo.", "warning")
     return redirect(url_for("pedidos.nuevo_pedido"))
